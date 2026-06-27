@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>iOS Core Haptics Pattern Generator — AHAP File Builder</title>
+<meta name="description" content="Build iOS Core Haptics (.ahap) patterns visually. Add HapticTransient and HapticContinuous events, adjust intensity, sharpness, and timing on a visual timeline. Export Apple Haptic and Audio Pattern JSON and Swift code. Free, browser-only." />
+<link rel="canonical" href="https://ios-haptic-pattern-generator.vercel.app/" />
+<meta property="og:title" content="iOS Core Haptics Pattern Generator" />
+<meta property="og:description" content="Build iOS .ahap haptic patterns visually. Configure HapticTransient and HapticContinuous events with a timeline editor. Export AHAP JSON and Swift code. Free." />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="iOS Core Haptics Pattern Generator" />
+<meta name="twitter:description" content="Visual .ahap haptic pattern builder for iOS Core Haptics. Add events, set intensity/sharpness, export AHAP JSON. Free." />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"iOS Core Haptics Pattern Generator","url":"https://ios-haptic-pattern-generator.vercel.app/","description":"Visual builder for iOS Core Haptics .ahap pattern files. Configure HapticTransient and HapticContinuous events with a timeline. Export AHAP JSON and Swift code.","applicationCategory":"DeveloperApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
+<style>
+  :root{
+    --bg:#0b0c10;--panel:#15171f;--panel2:#1c1f2a;--ink:#eef1f7;--muted:#9aa3b5;
+    --line:#262a36;--accent:#5b8cff;--ok:#34d399;--warn:#fbbf24;--err:#f87171;
+    --radius:14px;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);background:radial-gradient(900px 500px at 70% -10%,#0f1a2a 0,transparent 55%),var(--bg)}
+  header{padding:42px 22px 10px;max-width:1160px;margin:0 auto}
+  .badge{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);
+    border:1px solid var(--line);padding:5px 11px;border-radius:999px;background:var(--panel)}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+  h1{font-size:30px;margin:16px 0 6px;letter-spacing:-.4px}
+  h1 span{color:var(--accent)}
+  .sub{color:var(--muted);max-width:680px}
+  main{max-width:1160px;margin:18px auto 60px;padding:0 22px;display:grid;grid-template-columns:1fr 420px;gap:22px;align-items:start}
+  @media(max-width:920px){main{grid-template-columns:1fr}}
+
+  /* Presets */
+  .presets-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+  .preset-btn{padding:5px 12px;border-radius:7px;border:1px solid var(--line);background:none;
+    color:var(--muted);font:12.5px/1 inherit;cursor:pointer}
+  .preset-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .preset-btn.active{background:rgba(91,140,255,.15);border-color:var(--accent);color:var(--accent)}
+
+  /* Card */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-bottom:14px}
+  .card-head{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);gap:8px}
+  .card-title{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;flex:1}
+  .add-btn{cursor:pointer;border:1px solid var(--line);border-radius:7px;padding:5px 11px;
+    font:12px/1 inherit;font-weight:600;background:none;color:var(--muted)}
+  .add-btn:hover,.add-btn:focus{border-color:var(--accent);color:var(--accent)}
+  .add-btn.primary{background:rgba(91,140,255,.15);border-color:var(--accent);color:var(--accent)}
+
+  /* Timeline */
+  .timeline-wrap{padding:12px 16px;overflow-x:auto}
+  svg#timelineSVG{display:block;width:100%;height:80px;min-width:300px}
+
+  /* Legend */
+  .legend{display:flex;gap:14px;padding:6px 16px 10px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+  .leg{display:flex;align-items:center;gap:5px}
+  .leg-dot{width:10px;height:10px;border-radius:2px}
+
+  /* Event list */
+  #eventList{max-height:200px;overflow-y:auto}
+  .ev-row{display:flex;align-items:center;gap:10px;padding:8px 16px;cursor:pointer;
+    border-bottom:1px solid rgba(255,255,255,.03);font-size:13px}
+  .ev-row:hover{background:rgba(255,255,255,.03)}
+  .ev-row.selected{background:rgba(91,140,255,.08)}
+  .ev-tag{font-family:var(--mono);font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;flex:none}
+  .ev-time{font-family:var(--mono);font-size:12px;color:var(--muted);flex:none;min-width:36px}
+  .ev-params{font-family:var(--mono);font-size:11.5px;color:var(--muted);flex:1}
+  .ev-rm{background:none;border:none;color:var(--err);cursor:pointer;font-size:12px;padding:2px 5px;flex:none}
+
+  /* Editor */
+  #eventEditor{padding:14px 16px}
+  .editor-empty{color:var(--muted);font-size:13.5px;padding:10px 0}
+  .editor-title{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px}
+  .ed-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .ed-row label{font-size:12.5px;color:var(--muted);flex:none;min-width:90px}
+  .ed-row input[type=range]{flex:1;accent-color:var(--accent)}
+  .ed-row select{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    border-radius:7px;padding:5px 10px;font:inherit;font-size:13px;outline:none}
+  .ed-row select:focus{border-color:var(--accent)}
+  .val-badge{font-family:var(--mono);font-size:12px;color:var(--accent);flex:none;min-width:36px;text-align:right}
+  .rm-event-btn{margin-top:8px;background:none;border:1px solid rgba(248,113,113,.3);color:var(--err);
+    border-radius:7px;padding:6px 14px;cursor:pointer;font:13px/1 inherit}
+  .rm-event-btn:hover{background:rgba(248,113,113,.1)}
+
+  /* Project name */
+  .name-bar{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line)}
+  .name-bar label{font-size:12.5px;color:var(--muted);flex:none}
+  .name-bar input{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    border-radius:7px;padding:6px 10px;font:inherit;font-size:13px;outline:none}
+  .name-bar input:focus{border-color:var(--accent)}
+
+  /* Output */
+  .output-sticky{position:sticky;top:16px}
+  .output-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .output-header{display:flex;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line);gap:6px;flex-wrap:wrap}
+  .output-title{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;flex:1}
+  .ev-count{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .otab-bar{display:flex;gap:4px;padding:10px 14px;border-bottom:1px solid var(--line)}
+  .otab{padding:4px 11px;border-radius:6px;border:1px solid var(--line);background:none;
+    color:var(--muted);font:12px/1 inherit;font-weight:600;cursor:pointer}
+  .otab:hover{border-color:var(--accent);color:var(--accent)}
+  .otab.active{background:rgba(91,140,255,.15);border-color:var(--accent);color:var(--accent)}
+  .action-btn{cursor:pointer;border:1px solid var(--line);border-radius:7px;padding:5px 12px;
+    font:12px/1 inherit;font-weight:600;background:none;color:var(--muted);flex:none}
+  .action-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .action-btn.primary{background:linear-gradient(180deg,#6b97ff,#4a78ff);border:0;color:#fff}
+  .action-btn.primary:hover{opacity:.9}
+  pre{margin:0;padding:16px;font-size:11.5px;font-family:var(--mono);white-space:pre;
+    color:var(--ink);max-height:580px;overflow:auto;line-height:1.6}
+
+  .tip-box{background:linear-gradient(135deg,#1a2035 0%,#141825 100%);border:1px solid #2a304a;
+    border-radius:14px;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:12px}
+  footer{max-width:1160px;margin:0 auto;padding:0 22px 50px;color:#6b7385;font-size:12.5px}
+  footer a{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <span class="badge"><span class="dot"></span>AHAP JSON · Swift code · timeline editor · 7 presets · iOS 13+ · browser-only</span>
+  <h1>iOS Core Haptics <span>Pattern Generator</span></h1>
+  <p class="sub">Build <code>.ahap</code> haptic patterns visually for iOS Core Haptics. Add Transient (tap) and Continuous (buzz) events, tune intensity and sharpness, then export the Apple Haptic and Audio Pattern JSON and Swift playback code.</p>
+</header>
+<main>
+
+<!-- Left: editor -->
+<div>
+  <!-- Presets -->
+  <div style="font-size:12.5px;color:var(--muted);font-weight:600;margin-bottom:8px">Preset patterns:</div>
+  <div class="presets-bar" id="presetsContainer"></div>
+
+  <!-- Timeline -->
+  <div class="card">
+    <div class="card-head">
+      <span class="card-title">Timeline (3s)</span>
+      <button class="add-btn primary" onclick="addTransient()">+ Transient</button>
+      <button class="add-btn" onclick="addContinuous()">+ Continuous</button>
+    </div>
+    <div class="timeline-wrap">
+      <svg id="timelineSVG" viewBox="0 0 560 80" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="legend">
+      <span class="leg"><span class="leg-dot" style="background:#34d399"></span>Transient</span>
+      <span class="leg"><span class="leg-dot" style="background:#fbbf24"></span>Continuous</span>
+      <span class="leg"><span class="leg-dot" style="background:#5b8cff"></span>Selected</span>
+    </div>
+  </div>
+
+  <!-- Event list -->
+  <div class="card">
+    <div class="card-head"><span class="card-title">Events</span></div>
+    <div id="eventList"></div>
+    <div id="eventEditor" style="border-top:1px solid var(--line)"></div>
+  </div>
+
+  <!-- Project name -->
+  <div class="card">
+    <div class="name-bar">
+      <label for="projectNameInput">Pattern Name</label>
+      <input type="text" id="projectNameInput" value="MyHapticPattern" placeholder="MyHapticPattern" />
+    </div>
+  </div>
+</div>
+
+<!-- Right: output -->
+<div class="output-sticky">
+  <div class="output-card">
+    <div class="output-header">
+      <span class="output-title">Output</span>
+      <span class="ev-count" id="eventCount">0 events</span>
+      <button class="action-btn" id="copyBtn" onclick="copyOutput()">Copy</button>
+      <button class="action-btn primary" onclick="downloadAHAP()">↓ .ahap</button>
+    </div>
+    <div class="otab-bar">
+      <button class="otab active" id="otab_ahap"  onclick="switchOutputTab('ahap')">AHAP JSON</button>
+      <button class="otab"        id="otab_swift" onclick="switchOutputTab('swift')">Swift Code</button>
+    </div>
+    <pre id="output"></pre>
+  </div>
+
+  <div class="tip-box">
+    <div>
+      <div style="font-weight:700;font-size:15px;margin-bottom:4px">✦ Support this project</div>
+      <div style="color:#9aa3b5;font-size:13px">Free tool by Orb Intelligence.</div>
+    </div>
+    <a href="https://buy.stripe.com/4gM28t2xG3SngLvbiY6wE01" target="_blank" rel="noopener"
+      style="display:inline-block;background:linear-gradient(180deg,#6b97ff,#4a78ff);color:#fff;font-weight:650;font-size:14px;padding:10px 20px;border-radius:10px;text-decoration:none;white-space:nowrap">
+      Support · $9.90
+    </a>
+  </div>
+</div>
+
+<footer>
+  Built by <b>Orb Intelligence</b>. Core Haptics requires iPhone 8 or later, iOS 13+. All generation is done locally in your browser.
+  <br><br>
+  More free tools:
+  <a href="https://appstore-metadata-auditor.vercel.app/" rel="noopener">Metadata Auditor</a> ·
+  <a href="https://ios-privacy-policy-generator.vercel.app/" rel="noopener">Privacy Policy Generator</a> ·
+  <a href="https://ios-app-review-generator.vercel.app/" rel="noopener">Review Responder</a> ·
+  <a href="https://appstore-screenshot-generator-theta.vercel.app/" rel="noopener">Screenshot Generator</a> ·
+  <a href="https://appstore-keyword-optimizer.vercel.app/" rel="noopener">Keyword Optimizer</a> ·
+  <a href="https://appstore-release-notes-generator.vercel.app/" rel="noopener">Release Notes Generator</a> ·
+  <a href="https://ios-app-icon-resizer.vercel.app/" rel="noopener">Icon Resizer</a> ·
+  <a href="https://appstore-submission-checklist.vercel.app/" rel="noopener">Submission Checklist</a> ·
+  <a href="https://ios-privacy-manifest-generator.vercel.app/" rel="noopener">Privacy Manifest Generator</a> ·
+  <a href="https://ios-entitlements-generator.vercel.app/" rel="noopener">Entitlements Generator</a> ·
+  <a href="https://testflight-feedback-organizer.vercel.app/" rel="noopener">Beta Feedback Organizer</a> ·
+  <a href="https://appstore-localization-helper.vercel.app/" rel="noopener">Localization Helper</a> ·
+  <a href="https://appstore-age-rating-calculator.vercel.app/" rel="noopener">Age Rating Calculator</a> ·
+  <a href="https://ios-iap-configurator.vercel.app/" rel="noopener">IAP Configurator</a> ·
+  <a href="https://ios-push-payload-builder.vercel.app/" rel="noopener">Push Payload Builder</a> ·
+  <a href="https://xcode-build-phase-generator.vercel.app/" rel="noopener">Build Phase Generator</a> ·
+  <a href="https://ios-url-scheme-tester.vercel.app/" rel="noopener">URL Scheme Tester</a> ·
+  <a href="https://swift-package-manifest-builder.vercel.app/" rel="noopener">SPM Manifest Builder</a> ·
+  <a href="https://ios-info-plist-generator.vercel.app/" rel="noopener">Info.plist Generator</a> ·
+  <a href="https://xcode-xcconfig-generator.vercel.app/" rel="noopener">xcconfig Generator</a> ·
+  <a href="https://fastlane-config-generator.vercel.app/" rel="noopener">Fastlane Config Generator</a> ·
+  <a href="https://xcode-snippet-generator.vercel.app/" rel="noopener">Snippet Generator</a> ·
+  <a href="https://ios-color-set-generator.vercel.app/" rel="noopener">Color Set Generator</a> ·
+  <a href="https://ios-haptic-pattern-generator.vercel.app/" rel="noopener">Haptic Pattern Generator</a>
+</footer>
+
+</main>
+<script src="haptic.js"></script>
+<script>
+// Build preset buttons
+(function() {
+  const c = document.getElementById("presetsContainer");
+  // PRESETS is defined in haptic.js
+  document.addEventListener("DOMContentLoaded", () => {
+    PRESETS.forEach((p, i) => {
+      const btn = document.createElement("button");
+      btn.className = "preset-btn";
+      btn.textContent = p.name;
+      btn.onclick = () => loadPreset(i);
+      c.appendChild(btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>
